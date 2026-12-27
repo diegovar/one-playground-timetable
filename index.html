@@ -149,7 +149,10 @@
           <span id="resultsCount" class="font-medium text-[var(--foreground)]">Showing 342 of 342 classes</span>
           <span id="activeFilterSummary"></span>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="toggleAllDaysBtn" type="button" class="text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline cursor-pointer">
+            Collapse all
+          </button>
           <label id="showSundayWrap" class="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input id="showSundayChk" type="checkbox" class="accent-[var(--primary)]" />
             <span>Show Sunday (0)</span>
@@ -345,6 +348,16 @@
       }
     } catch (_) {}
 
+    const COLLAPSED_KEY = 'op_collapsed_days_v1';
+    let savedCollapsed = [];
+    try {
+      const rawC = localStorage.getItem(COLLAPSED_KEY);
+      if (rawC) {
+        const parsedC = JSON.parse(rawC);
+        if (Array.isArray(parsedC)) savedCollapsed = parsedC.filter(n => Number.isInteger(n) && n >= 0 && n <= 6);
+      }
+    } catch (_) {}
+
     const state = {
       view: 'grid',            // 'grid' | 'timeline' | 'matrix'
       timelineDay: 0,          // 0..6
@@ -355,12 +368,19 @@
       search: '',
       planOnly: false,
       showSunday: false,
+      collapsedDays: new Set(savedCollapsed),
       planIds: new Set(savedPlan)
     };
 
     function savePlan() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.planIds]));
+      } catch (_) {}
+    }
+
+    function saveCollapsedDays() {
+      try {
+        localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...state.collapsedDays]));
       } catch (_) {}
     }
 
@@ -558,8 +578,13 @@
           : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-90'
       }`;
 
-      // Show Sunday toggle visibility (relevant to Grid view)
+      // Show Sunday & Collapse/Expand all toggles visibility (relevant to Grid view)
       document.getElementById('showSundayWrap').style.display = state.view === 'grid' ? 'inline-flex' : 'none';
+      const toggleAllBtn = document.getElementById('toggleAllDaysBtn');
+      toggleAllBtn.style.display = state.view === 'grid' ? 'inline-block' : 'none';
+      const visibleDayIdxs = (state.showSunday ? DAYS : DAYS.slice(0, 6)).map(d => d.idx);
+      const allCollapsed = visibleDayIdxs.length > 0 && visibleDayIdxs.every(idx => state.collapsedDays.has(idx));
+      toggleAllBtn.textContent = allCollapsed ? 'Expand all days' : 'Collapse all days';
 
       // Counts & Reset visibility
       document.getElementById('planCountBadge').textContent = state.planIds.size;
@@ -603,18 +628,28 @@
 
       visibleDays.forEach(day => {
         const list = byDay.get(day.idx) || [];
+        const isCollapsed = state.collapsedDays.has(day.idx);
+        const planCountForDay = list.filter(c => state.planIds.has(c.id)).length;
         html += `
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col min-w-0 overflow-hidden">
-            <div class="px-3 py-2.5 border-b border-[var(--border)] bg-[var(--content)] flex items-center justify-between gap-2">
-              <div>
-                <div class="text-sm font-bold text-[var(--foreground)]">${day.full}</div>
-                <div class="text-xs text-[var(--muted-foreground)]">${day.dateLabel}</div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col min-w-0 overflow-hidden ${isCollapsed ? 'self-start' : ''}">
+            <button
+              type="button"
+              data-toggle-day="${day.idx}"
+              aria-expanded="${!isCollapsed}"
+              class="day-toggle-btn w-full px-3 py-2.5 ${isCollapsed ? '' : 'border-b border-[var(--border)]'} bg-[var(--content)] hover:opacity-90 flex items-center justify-between gap-2 text-left transition cursor-pointer"
+            >
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs text-[var(--muted-foreground)] transition-transform ${isCollapsed ? '' : 'rotate-90'}" aria-hidden="true">▸</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-[var(--foreground)]">${day.full}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${day.dateLabel}${isCollapsed && planCountForDay > 0 ? ` · <span class="text-[var(--primary)] font-semibold">★ ${planCountForDay}</span>` : ''}</div>
+                </div>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[var(--secondary)] text-[var(--secondary-foreground)] shrink-0">
                 ${list.length}
               </span>
-            </div>
-            <div class="p-2.5 space-y-3 flex-1">
+            </button>
+            <div class="${isCollapsed ? 'hidden' : 'p-2.5 space-y-3 flex-1'}">
         `;
 
         if (list.length === 0) {
@@ -1315,6 +1350,15 @@
       main.querySelectorAll('.class-card').forEach(el => {
         el.addEventListener('click', () => openDetailModal(el.dataset.classId));
       });
+      main.querySelectorAll('.day-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dayIdx = Number(btn.dataset.toggleDay);
+          if (state.collapsedDays.has(dayIdx)) state.collapsedDays.delete(dayIdx);
+          else state.collapsedDays.add(dayIdx);
+          saveCollapsedDays();
+          renderAll();
+        });
+      });
       main.querySelectorAll('.timeline-day-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.timelineDay = Number(btn.dataset.timelineDay);
@@ -1368,6 +1412,18 @@
 
     document.getElementById('planOnlyBtn').addEventListener('click', () => {
       state.planOnly = !state.planOnly;
+      renderAll();
+    });
+
+    document.getElementById('toggleAllDaysBtn').addEventListener('click', () => {
+      const visibleDayIdxs = (state.showSunday ? DAYS : DAYS.slice(0, 6)).map(d => d.idx);
+      const allCollapsed = visibleDayIdxs.length > 0 && visibleDayIdxs.every(idx => state.collapsedDays.has(idx));
+      if (allCollapsed) {
+        visibleDayIdxs.forEach(idx => state.collapsedDays.delete(idx));
+      } else {
+        visibleDayIdxs.forEach(idx => state.collapsedDays.add(idx));
+      }
+      saveCollapsedDays();
       renderAll();
     });
 
