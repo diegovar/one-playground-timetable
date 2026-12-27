@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Playground &amp; The Bunker — Weekly Class Planner</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .cat-bar { border-left-width: 4px; border-left-style: solid; }
+    .plan-selected {
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .timeline-scroll::-webkit-scrollbar { height: 8px; }
+    .timeline-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div id="app" class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Top Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="min-w-0 space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
+            One Playground &amp; The Bunker — Weekly Classes
+          </h1>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+            Mon 11 – Sun 17 Jan 2027
+          </span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>342 classes · Surry Hills (156) &amp; Haymarket (186) · The Bunker (0 group classes)</span>
+          <button id="toggleNotesBtn" type="button" class="underline text-[var(--link)] hover:opacity-80 cursor-pointer">
+            About The Bunker &amp; Sundays
+          </button>
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="openPlanBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          <span>★ My Weekly Plan</span>
+          <span id="planCountBadge" class="px-1.5 py-0.5 rounded-md bg-black/20 font-mono tabular-nums">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Context Notes -->
+    <div id="notesPanel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 text-xs space-y-2">
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1.5 text-[var(--muted-foreground)]">
+          <p><strong class="text-[var(--foreground)]">🏛️ The Bunker (69–81 Foveaux St, Surry Hills):</strong> Currently lists <strong>0 scheduled group classes</strong> on One Playground's live timetable (it operates primarily as a performance gym floor 6 AM–10 PM). All nearby Surry Hills group studios — <strong>Battleground</strong> (Elizabeth St), <strong>Urban Oasis</strong> (Holt St), and <strong>16 Cooper St</strong> — are a 3–4 min walk from The Bunker and are listed under <strong>Surry Hills</strong>.</p>
+          <p><strong class="text-[var(--foreground)]">📅 Sundays:</strong> Verified across four separate Sundays (Dec 27, Jan 10, Jan 17, Jan 24) — One Playground currently lists <strong>0 group classes on Sundays</strong> at both Surry Hills and Haymarket.</p>
+          <p><strong class="text-[var(--foreground)]">🏷️ Class Categories:</strong> Classes with stylized names (e.g. <em>Beatbox</em>, <em>Squad</em>, <em>The Zone</em> → 🚴 Spin; <em>Lower/Upper Force</em> &amp; <em>Build</em> → 🏋️ Strength; <em>Athletica</em>, <em>Pulse</em>, <em>OUTSIDE THE BOX</em> → ⚡ HIIT) are automatically tagged with emoji categories using One Playground's official catalog &amp; series metadata.</p>
+        </div>
+        <button id="closeNotesBtn" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-0.5 cursor-pointer" aria-label="Close notes">✕</button>
+      </div>
+    </div>
+
+    <!-- Controls & Filter Bar -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+      <!-- Row 1: View Switcher + Search + Mobile Filter Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5 overflow-x-auto no-scrollbar max-w-full" role="tablist">
+          <button data-view="grid" type="button" class="view-tab px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer">
+            📅 Weekly Grid
+          </button>
+          <button data-view="timeline" type="button" class="view-tab px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer">
+            ⏱️ Day Timeline
+          </button>
+          <button data-view="matrix" type="button" class="view-tab px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer">
+            📊 Class Matrix
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end min-w-0">
+          <div class="relative flex-1 sm:w-64 min-w-[160px]">
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search class, spin, yoga, instructor..."
+              class="w-full px-3 py-1.5 rounded-lg text-xs bg-[var(--content)] text-[var(--foreground)] placeholder-[var(--placeholder)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            />
+          </div>
+          <button id="planOnlyBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-90 whitespace-nowrap cursor-pointer">
+            ★ My Plan Only
+          </button>
+          <button id="mobileFiltersToggle" type="button" class="sm:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap cursor-pointer">
+            Filters <span id="activeFilterCount"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Filter Rows (Always visible on >= sm) -->
+      <div id="filterBody" class="hidden sm:block space-y-2.5 pt-2 border-t border-[var(--card-border)]">
+        <!-- Row 2: Locations, Studio, Time Window -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)] mr-1">Location:</span>
+          <button data-loc="Surry Hills" type="button" class="loc-chip px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer">
+            📍 Surry Hills <span class="opacity-75">(156)</span>
+          </button>
+          <button data-loc="Haymarket" type="button" class="loc-chip px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer">
+            📍 Haymarket <span class="opacity-75">(186)</span>
+          </button>
+          <button id="bunkerInfoChip" type="button" title="The Bunker has 0 scheduled group classes; click for details" class="px-2.5 py-1 rounded-full text-xs font-medium border border-dashed border-[var(--border)] text-[var(--muted-foreground)] opacity-75 hover:opacity-100 cursor-pointer">
+            🏛️ The Bunker (0)
+          </button>
+
+          <span class="hidden md:inline text-[var(--border)] mx-1">|</span>
+
+          <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+            <span class="font-semibold">Studio:</span>
+            <select id="studioSelect" class="px-2 py-1 rounded-lg text-xs bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] focus:outline-none">
+              <option value="all">All Studios</option>
+            </select>
+          </label>
+
+          <span class="hidden md:inline text-[var(--border)] mx-1">|</span>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
+            <span class="text-xs font-semibold text-[var(--muted-foreground)] shrink-0">Time:</span>
+            <button data-time="all" type="button" class="time-chip px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer">All</button>
+            <button data-time="early" type="button" class="time-chip px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer">🌅 Early (5:30–8:30)</button>
+            <button data-time="morning" type="button" class="time-chip px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer">☀️ Morning (8:30–12)</button>
+            <button data-time="lunch" type="button" class="time-chip px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer">🥪 Lunch (12–2:30)</button>
+            <button data-time="afternoon" type="button" class="time-chip px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer">🌤️ Afternoon (2:30–5)</button>
+            <button data-time="evening" type="button" class="time-chip px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer">🌆 Evening (5–9)</button>
+          </div>
+        </div>
+
+        <!-- Row 3: Emoji Category Chips -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)] mr-1">Category:</span>
+          <button id="catAllBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer">
+            All Categories
+          </button>
+          <div id="categoryChips" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Status / Summary Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span id="resultsCount" class="font-medium text-[var(--foreground)]">Showing 342 of 342 classes</span>
+          <span id="activeFilterSummary"></span>
+        </div>
+        <div class="flex items-center gap-3">
+          <label id="showSundayWrap" class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="showSundayChk" type="checkbox" class="accent-[var(--primary)]" />
+            <span>Show Sunday (0)</span>
+          </label>
+          <button id="resetFiltersBtn" type="button" class="hidden text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">
+            Reset all filters
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dynamic View Container -->
+    <main id="mainView" class="min-w-0"></main>
+
+  </div>
+
+  <!-- Class Detail Modal -->
+  <div id="detailModal" role="dialog" aria-modal="true" aria-label="Class details" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-xl w-full max-h-[88vh] overflow-y-auto shadow-2xl">
+      <div id="detailModalContent" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- My Weekly Plan Drawer -->
+  <div id="planDrawer" role="dialog" aria-modal="true" aria-label="My Weekly Plan" class="hidden fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
+    <div class="bg-[var(--card)] border-l border-[var(--border)] w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-[var(--foreground)]">★ My Weekly Plan</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Saved locally · Click + on any class to add</p>
+        </div>
+        <button id="closePlanBtn" type="button" class="px-2 py-1 rounded-lg text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">✕ Close</button>
+      </div>
+      <div id="planDrawerBody" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+      <div class="p-4 border-t border-[var(--border)] bg-[var(--content)] flex flex-wrap items-center gap-2">
+        <button id="exportIcsBtn" type="button" class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+          📅 Export .ics Calendar
+        </button>
+        <button id="copyPlanBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">
+          📋 Copy Summary
+        </button>
+        <button id="clearPlanBtn" type="button" class="px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--error)] hover:underline cursor-pointer">
+          Clear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-4 left-4 z-50 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg"></div>
+
+  <script>
+    // Standalone browser fallback: only set semantic CSS tokens if not injected by host container
+    (function ensureThemeTokens() {
+      const style = getComputedStyle(document.documentElement);
+      if (!style.getPropertyValue('--background').trim()) {
+        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const tokens = dark ? {
+          '--background': '#0e1116',
+          '--content': '#151a22',
+          '--card': '#1b212c',
+          '--border': '#2d3646',
+          '--card-border': '#262f3e',
+          '--foreground': '#f1f5f9',
+          '--muted-foreground': '#94a3b8',
+          '--placeholder': '#64748b',
+          '--primary': '#6366f1',
+          '--primary-foreground': '#ffffff',
+          '--secondary': '#252d3b',
+          '--secondary-foreground': '#e2e8f0',
+          '--link': '#818cf8',
+          '--success': '#22c55e',
+          '--warning': '#f59e0b',
+          '--error': '#ef4444'
+        } : {
+          '--background': '#f8fafc',
+          '--content': '#f1f5f9',
+          '--card': '#ffffff',
+          '--border': '#cbd5e1',
+          '--card-border': '#e2e8f0',
+          '--foreground': '#0f172a',
+          '--muted-foreground': '#475569',
+          '--placeholder': '#94a3b8',
+          '--primary': '#4f46e5',
+          '--primary-foreground': '#ffffff',
+          '--secondary': '#e2e8f0',
+          '--secondary-foreground': '#1e293b',
+          '--link': '#4f46e5',
+          '--success': '#16a34a',
+          '--warning': '#d97706',
+          '--error': '#dc2626'
+        };
+        Object.entries(tokens).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      }
+    })();
+
+    const RAW_DATA = {"meta":{"sourceUrl":"https://oneplayground.com.au/classes/timetable/","catalogUrl":"https://oneplayground.com.au/classes/","weekStart":"2027-01-11","weekEnd":"2027-01-17","weekLabel":"Mon 11 Jan – Sun 17 Jan 2027 (Regular Weekly Timetable)","extractedAt":"2026-12-27T07:12:00Z","locationsChecked":["Surry Hills","Haymarket","Bunker"],"totalClasses":342,"notes":{"Bunker":"The Bunker (69–81 Foveaux St, Surry Hills) currently lists 0 scheduled group classes on One Playground's timetable. Nearby Surry Hills studios (Battleground on Elizabeth St, Urban Oasis on Holt St, and 16 Cooper St) are all 3–4 mins walk away and included under Surry Hills.","Sunday":"Verified across four Sundays (Dec 27, Jan 10, Jan 17, Jan 24): One Playground currently lists 0 group classes on Sundays at Surry Hills and Haymarket."}},"categories":[{"id":"spin","label":"Spin","fullLabel":"Spin / Indoor Cycle","emoji":"🚴","color":"#f97316","trainingGroup":"Cardio"},{"id":"strength","label":"Strength","fullLabel":"Strength & Lifting","emoji":"🏋️","color":"#ef4444","trainingGroup":"Strength"},{"id":"hiit","label":"HIIT","fullLabel":"HIIT & Conditioning","emoji":"⚡","color":"#eab308","trainingGroup":"Cardio & Strength"},{"id":"reformer","label":"Reformer","fullLabel":"Reformer Pilates","emoji":"🤸","color":"#a855f7","trainingGroup":"Pilates & Mobility"},{"id":"mat_pilates","label":"Mat Pilates","fullLabel":"Mat Pilates & Sculpt","emoji":"🪷","color":"#ec4899","trainingGroup":"Pilates & Mobility"},{"id":"yoga","label":"Yoga","fullLabel":"Yoga","emoji":"🧘","color":"#10b981","trainingGroup":"Mind & Mobility"},{"id":"wellness","label":"Wellness","fullLabel":"Wellness, Breath & Sound","emoji":"🌬️","color":"#06b6d4","trainingGroup":"Recovery"},{"id":"dance","label":"Dance","fullLabel":"Dance","emoji":"💃","color":"#3b82f6","trainingGroup":"Cardio"}],"studios":[{"location":"Surry Hills","studio":"Battleground","short":"Battleground (Elizabeth St)","badge":"SH · Battleground","address":"429 Elizabeth St, Surry Hills","walkFromBunker":"~3 min walk from The Bunker"},{"location":"Surry Hills","studio":"Reformer (16 Cooper St)","short":"Reformer (16 Cooper St)","badge":"SH · Cooper St","address":"16 Cooper St, Surry Hills","walkFromBunker":"~4 min walk from The Bunker"},{"location":"Surry Hills","studio":"Reformer 1 (Urban Oasis)","short":"Reformer 1 (Urban Oasis)","badge":"SH · Urban Oasis","address":"Urban Oasis, Holt St, Surry Hills","walkFromBunker":"~3 min walk from The Bunker"},{"location":"Surry Hills","studio":"Space (Urban Oasis)","short":"Space (Urban Oasis)","badge":"SH · Urban Oasis","address":"Urban Oasis, Holt St, Surry Hills","walkFromBunker":"~3 min walk from The Bunker"},{"location":"Surry Hills","studio":"Off-site","short":"Off-site (Outdoor)","badge":"SH · Off-site","address":"Surry Hills Outdoor Meetup","walkFromBunker":"Surry Hills area"},{"location":"Haymarket","studio":"Force","short":"Force Studio","badge":"HM · Force","address":"Level 1, 815 George St, Haymarket","walkFromBunker":"~12 min walk / 1 light-rail stop from Surry Hills"},{"location":"Haymarket","studio":"Pulse","short":"Pulse Studio","badge":"HM · Pulse","address":"Level 1, 815 George St, Haymarket","walkFromBunker":"~12 min walk / 1 light-rail stop from Surry Hills"},{"location":"Haymarket","studio":"Surge","short":"Surge Cycle Studio","badge":"HM · Surge (Spin)","address":"Level 1, 815 George St, Haymarket","walkFromBunker":"~12 min walk / 1 light-rail stop from Surry Hills"},{"location":"Haymarket","studio":"Reformer","short":"Reformer Studio","badge":"HM · Reformer","address":"Level 1, 815 George St, Haymarket","walkFromBunker":"~12 min walk / 1 light-rail stop from Surry Hills"},{"location":"Haymarket","studio":"Motion","short":"Motion Studio","badge":"HM · Motion","address":"Level 1, 815 George St, Haymarket","walkFromBunker":"~12 min walk / 1 light-rail stop from Surry Hills"}],"classNames":["Athletica","Beatbox","BodyBurn","BodySculpt","Breathwork: Deep Calm (Evening)","Commercial Dance Choreography","Dancehall","Heels","Hot Mat","Hot Yoga","Hour of Power","Lower Build","Lower Force","Mat Pilates","OUTSIDE THE BOX","Power Pilates","Pulse","Reformer: Athletic","Reformer: Jump Board (Lower Body)","Reformer: Sculpt","Reformer: Signature","Reformer: Strong","Ritual","Sound Bath","Squad","The Zone","Total Build","Total Force","Upper Build","Upper Force","Yoga: Empower","Yoga: Flowstate","Yoga: Origins","Yoga: Restore","Yoga: Yin & Calm"],"classMeta":[{"cat":"hiit","series":"S&C Series","desc":"Our 45-minute HIIT class blends high reps, strength, cardio, and plyometrics for the ultimate athletic conditioning. Expect expert coaching, high energy, and a fun, challenging workout."},{"cat":"spin","series":"Spin Series","desc":"Beatbox is One Playground's signature rhythm ride, blending choreographed movement, an arms track, lights and incredible music into the ultimate party on the bike. It's the classic spin class experience turned all the way up, creating an immersive ride that's designed to leave you sweaty, smiling and feeling on top of the world."},{"cat":"mat_pilates","series":"Mat Series","desc":"BodyBurn is a high-energy mat class that combines precise Pilates toning with heart-pumping cardio intervals. Challenge your strength, boost endurance, and sculpt your entire body while sweating through a dynamic, full-body workout."},{"cat":"mat_pilates","series":"Mat Series","desc":"BodySculpt blends Mat Pilates with strength training. With sculpting intervals and added weights, this hybrid class builds definition head to toe."},{"cat":"wellness","series":"Harmony Series","desc":"An evening breathwork session designed to release tension, soothe the mind, and recharge your energy. Relax, reconnect, and ease gently into your night. This breathwork session may not be suitable for individuals with certain pre-existing medical conditions such as heart disease, epilepsy, high blood pressure, severe asthma, or those who are pregnant or recovering from recent surgery or injury. Please inform your trainer or facilitator before the session if you have any relevant health concerns. For added comfort during winter, we recommend bringing a blanket and wearing warm layers. As you relax throughout the session, your body temperature may naturally decrease. - Level: All levels - Details: Not suitable for pre or postnatal clients. No technology permitted during class."},{"cat":"dance","series":"Dance Series","desc":"A fun, high-energy class where you dance to amazing tracks and move like you’re in a music video. Expect playful choreography, catchy beats, and expressive style that gets your body moving and your confidence shining."},{"cat":"dance","series":"Dance Series","desc":"High-energy, rhythm-driven movement straight from Jamaican dance culture. Dancehall brings powerful grooves, dynamic choreography, and serious vibes perfect for building strength, stamina, and unapologetic confidence."},{"cat":"dance","series":"Dance Series","desc":"A fierce, confidence-boosting class focused on walking, technique, and choreography in heels. Expect strong lines, powerful movement, and plenty of sass. Designed to build balance, body awareness, and stage presence."},{"cat":"mat_pilates","series":"Mat Series","desc":"Feel the heat. Find your strength. Turn up the feel-good factor with this heated Mat Pilates experience. Blending fluid sequences with controlled, Pilates exercises, this full-body class builds core strength, improves flexibility and develops stability. Expect creative combinations, feel-good movement and a little extra warmth to elevate your practice. Open level. Not suitable during pregnancy."},{"cat":"yoga","series":"Yoga Series","desc":"Feel the heat. Find your flow. Take your yoga practice somewhere warmer with this heated Vinyasa class. Move through fluid, breath-led sequences and a creative mix of postures designed to improve flexibility and enhance balance. The warmth encourages you to settle into each movement, explore your range and sink a little deeper into your practice. Expect a steady flow, moments to challenge yourself and a renewed sense of energy. Intermediate level. Not suitable during pregnancy."},{"cat":"hiit","series":"S&C Series","desc":"Experience high-intensity functional training in a fun, challenging group class. We use battle ropes, sleds, kettlebells, plates, assault bikes, and more. Classes last an hour and deliver unbeatable results."},{"cat":"strength","series":"Pulse & Build Series","desc":"A 45-min class that sculpts your legs and glutes. You’ll target muscle groups with timed movements. Enjoy your own space, high-energy music, and dynamic screens for an effective, focused workout."},{"cat":"strength","series":"S&C Series","desc":"Build power and endurance with structured squats, targeted accessory work and explosive exercises. This 12-week progressive session is designed to push your limits with expert coaching and proven results."},{"cat":"mat_pilates","series":"Mat Series","desc":"Own your flow. Your go-to, full-body Mat Pilates session. Combining contemporary Pilates movement with creative sequences, this class is designed to build strength, improve core control and develop flexibility. Expect a feel-good mix of focused movement, flowing transitions and feel-good energy, with plenty of opportunities to challenge yourself and move at your own pace. Open level. All experience levels are welcome."},{"cat":"hiit","series":"S&C Series","desc":"No walls. No limits. Just hard work. Take your training outdoors with a full body bootcamp combining strength, functional movement, cardio and conditioning. Expect creative workouts, team challenges, high energy and a healthy dose of sweat. Suitable for all fitness levels. Come ready to work, have fun and challenge yourself. Meeting Point: Prince Alfred Park"},{"cat":"mat_pilates","series":"Mat Series","desc":"Power Pilates is an advanced full-body workout that combines resistance training, dynamic cardio bursts, and progressive sequencing to challenge your strength and stamina. Designed to elevate endurance, sculpt lean muscle, and build total-body power."},{"cat":"hiit","series":"Pulse & Build Series","desc":"Pulse is a high-energy, full-body workout with nine short rounds in an immersive, LED-lit space. No equipment sharing, just pure focus."},{"cat":"reformer","series":"Reformer Series","desc":"A fast-paced, full-body workout combining cardio and strength. Featuring off-Reformer HIIT intervals paired with challenging Reformer sequences, this class is designed to elevate heart rate, build power, and boost endurance. Level: Intermediate - Details: Not suitable for pre or postnatal clients. Not recommended for beginners. Participants should be free of injury. No technology permitted during class."},{"cat":"reformer","series":"Reformer Series","desc":"A dynamic, lower-body-focused Pilates class using the Jump Board for low-impact cardio and explosive strength work. Build power, endurance, and coordination while protecting your joints, and having fun along the way."},{"cat":"reformer","series":"Reformer Series","desc":"A high-energy twist on the classic full-body Reformer class. Dynamic Reformer sequences are blended with targeted mat-based work to deepen strength, enhance control, and deliver impactful, feel-good results."},{"cat":"reformer","series":"Reformer Series","desc":"A contemporary, full-body Reformer class designed to both support and challenge all levels. Expect balanced sequencing, a smooth flow, and adaptable layers that cater to all, while building strength, control, and connection."},{"cat":"reformer","series":"Reformer Series","desc":"An advanced Reformer class focused on strength, stability, and control. This challenging session is designed for experienced clients ready to push limits, refine technique, and work at higher intensity."},{"cat":"wellness","series":"Mat Series","desc":"A 60-minute fusion of Yoga, Pilates, active stretch and meditation designed to build strength, ease tension, and restore balance in both body and mind. Move with intention, lengthen and tone."},{"cat":"wellness","series":"Harmony Series","desc":"Experience deep relaxation in this 45-minute Sound Healing session, where the soothing vibrations of crystal singing bowls help calm the mind, restore balance and reset the nervous system. Leave feeling grounded, refreshed and renewed."},{"cat":"spin","series":"Spin Series","desc":"Squad is a team-based spin class where shared goals, interactive challenges and live performance tracking push every rider further. Designed to build cardiovascular fitness and endurance, it's an exhilarating ride that proves the best workouts are the ones you tackle together."},{"cat":"spin","series":"Spin Series","desc":"Inspired by the world of performance cycling, The Zone brings the structure and purpose of athlete training to the indoor cycling studio. Track your distance, speed and resistance as you work through structured sessions; every ride is designed to help you become fitter."},{"cat":"strength","series":"Pulse & Build Series","desc":"A time-efficient, full-body strength class with individual equipment and five movement blocks. Energising music, lighting, and expert coaching create a motivating group workout."},{"cat":"strength","series":"S&C Series","desc":"Total Force is a 55-minute powerhouse strength session built on a progressive 12-week cycle. Expect deadlifts, targeted accessory work, and core training to develop total-body power, endurance, and peak performance, all guided by expert coaching."},{"cat":"strength","series":"Pulse & Build Series","desc":"Upper Build is a 45-min class sculpting chest, back, shoulders, arms & core. Work through timed blocks in your own space with music, screens & expert guidance for strength and definition."},{"cat":"strength","series":"S&C Series","desc":"Build next-level upper-body strength with heavy lifts including the bench press, accessory work, and grip/core training. Each class follows a 12-week progressive cycle to boost power, endurance, and performance."},{"cat":"yoga","series":"Yoga Series","desc":"A strength-driven yoga class with longer holds & dynamic flows. Build power, endurance & mental resilience."},{"cat":"yoga","series":"Yoga Series","desc":"Find your rhythm in this smooth, continuous vinyasa-style flow. Yoga: Flowstate links breath to movement through creative sequences designed to build heat, improve mobility, and help you drop into a focused, moving meditation. Best suited for those with some yoga experience."},{"cat":"yoga","series":"Yoga Series","desc":"Return to the roots of yoga with this grounding, beginner-friendly class. Yoga: Origins focuses on alignment, breath, and classic postures, creating a strong foundation for your practice while building strength, flexibility, and body awareness."},{"cat":"yoga","series":"Yoga Series","desc":"Slow down, reset and reconnect with Yoga: Restore. This calming, grounding practice combines gentle movement, mindful breathing and longer-held stretches to release tension, improve mobility and support recovery. Designed to help you unwind both physically and mentally, this class offers space to move with intention, quiet the mind and restore balance. Leave feeling lighter, refreshed and re-energised."},{"cat":"yoga","series":"Yoga Series","desc":"Release, unwind and restore. Slow down and unwind in this calming Yin Yoga practice. Through long-held, gentle postures, release tension, improve mobility and explore stillness. Inspired by traditional Chinese medicine, the practice encourages relaxation and balance. All levels. Not suitable during pregnancy."}],"instructors":["Aaron Fiveash","Abigail Rose","Ahlex Leyva","Alison Bruton","Andrea Castineira Canosa","Becki Baldwin","Benjamin Young","Bethany Rumore","Bettina Simbuerger","Bronte Carrington","Carlos Gallo","Chloe Greenwood","Colleen Antony","David Mitchell","Elaina Lentini","Eleni Vlahos","Elizabeth Chun","Estella Jones","Eva Baonza","George Hoad","George Malouf","Grace Clark","Hayley van Stom","Honor Mills","Isabelle Ward","Jaclyn Bogdanovic","James Wood","Janet Lapprathana","Jay Haydock","Jessy Patterson","Joey Bowling","Joey Curcio","Jonathon Balzanelli","Jorge Garcia Rodriguez","Jose Da Rocha","Julieanne Nicolas","Karol Karg","Kat Morrison","Kate Vose","Kayla Stanton","Kelly Medina","Kim Hoffenberg","Kristen Marconi","Laila Nawsheen","Laura Pailleux-Hanon","Lauren Buck","Lauren Wainer","Lihini Rose","Lily Cole","Luka Cubrilo","Mackenzie Sengotta","Marcus Parkin","Mari Hooper","Matt Bull","Mia Hamilton","Mily Ochoa","Monica Faundez","Montse Miranda","Nikki Rubbi-Clarke","Peta Sternaras","Phoebe Thomson","Rashmi Kulkarni","Robynne Henry","Samantha Smolens","Sarah Goring","Shane Collard","Shannon Hsu","Shaylen Griffith","Simon Corfield","Tasharni Jamieson","Tim Fiorentino","Vanessa Liu","Whitney Bertrand","Zennah Chaudri"],"slots":[[0,345,40,2,20,68,"18 spots left"],[0,360,45,6,11,51,"32 spots left"],[0,390,45,5,12,44,"30 spots left"],[0,390,45,9,13,73,"38 spots left"],[0,390,45,1,20,58,"18 spots left"],[0,390,40,2,21,68,"18 spots left"],[0,420,45,6,28,51,"32 spots left"],[0,420,45,8,19,60,"24 spots left"],[0,435,45,7,24,21,"34 spots left"],[0,435,40,2,20,68,"18 spots left"],[0,435,45,3,8,11,"36 spots left"],[0,450,45,5,12,44,"30 spots left"],[0,450,45,9,13,73,"38 spots left"],[0,450,45,1,21,58,"18 spots left"],[0,480,45,6,11,51,"32 spots left"],[0,480,45,8,19,60,"24 spots left"],[0,495,45,3,8,11,"36 spots left"],[0,510,45,1,20,58,"18 spots left"],[0,510,45,2,21,73,"18 spots left"],[0,540,45,8,20,60,"24 spots left"],[0,555,45,3,3,11,"36 spots left"],[0,560,45,2,20,73,"18 spots left"],[0,600,45,6,26,51,"32 spots left"],[0,600,45,8,20,68,"24 spots left"],[0,660,45,1,20,62,"18 spots left"],[0,675,45,9,3,2,"38 spots left"],[0,675,45,4,14,34,"26 spots left"],[0,675,45,2,21,10,"18 spots left"],[0,675,45,3,8,31,"36 spots left"],[0,690,45,8,20,67,"24 spots left"],[0,720,45,6,16,51,"32 spots left"],[0,720,45,1,20,62,"18 spots left"],[0,735,45,9,3,2,"38 spots left"],[0,735,45,4,14,34,"35 spots left"],[0,735,45,2,20,10,"18 spots left"],[0,735,60,3,9,31,"36 spots left"],[0,750,45,5,0,44,"35 spots left"],[0,750,45,8,21,67,"24 spots left"],[0,795,45,4,14,34,"35 spots left"],[0,795,45,2,20,10,"18 spots left"],[0,810,45,8,20,67,"24 spots left"],[0,870,45,8,20,67,"24 spots left"],[0,945,45,2,20,52,"18 spots left"],[0,960,45,6,26,53,"32 spots left"],[0,960,40,8,20,68,"24 spots left"],[0,975,45,3,31,70,"36 spots left"],[0,990,45,1,20,25,"18 spots left"],[0,1005,45,8,19,68,"24 spots left"],[0,1005,45,2,21,52,"18 spots left"],[0,1020,45,6,16,53,"32 spots left"],[0,1035,45,3,32,70,"36 spots left"],[0,1050,45,5,29,23,"30 spots left"],[0,1050,45,1,21,25,"18 spots left"],[0,1065,45,8,20,68,"24 spots left"],[0,1065,45,2,21,52,"18 spots left"],[0,1080,45,6,26,53,"32 spots left"],[0,1085,45,3,4,46,"36 spots left"],[0,1110,45,5,29,23,"30 spots left"],[0,1110,45,1,20,25,"18 spots left"],[0,1115,45,2,20,52,"18 spots left"],[0,1125,45,8,21,68,"24 spots left"],[0,1140,45,6,16,53,"32 spots left"],[0,1155,45,3,23,47,"36 spots left"],[0,1170,45,1,20,25,"18 spots left"],[1,345,40,2,20,68,"18 spots left"],[1,360,45,6,16,63,"32 spots left"],[1,360,45,8,20,17,"24 spots left"],[1,375,45,7,24,12,"34 spots left"],[1,375,55,3,31,41,"36 spots left"],[1,390,45,5,0,0,"35 spots left"],[1,390,45,9,3,15,"38 spots left"],[1,390,45,1,20,73,"18 spots left"],[1,390,40,2,20,68,"18 spots left"],[1,420,45,6,26,63,"32 spots left"],[1,420,45,8,21,17,"24 spots left"],[1,435,45,7,24,12,"34 spots left"],[1,435,45,2,21,68,"18 spots left"],[1,435,45,3,9,41,"36 spots left"],[1,450,45,5,0,0,"35 spots left"],[1,450,45,9,13,15,"38 spots left"],[1,450,45,1,17,73,"18 spots left"],[1,480,45,6,16,63,"32 spots left"],[1,480,45,8,20,17,"24 spots left"],[1,495,45,2,21,68,"18 spots left"],[1,510,45,1,21,73,"18 spots left"],[1,510,45,3,13,15,"36 spots left"],[1,540,45,8,20,17,"24 spots left"],[1,555,45,2,20,68,"18 spots left"],[1,570,45,3,8,35,"36 spots left"],[1,600,45,6,11,40,"32 spots left"],[1,660,45,1,20,54,"18 spots left"],[1,675,45,2,20,37,"18 spots left"],[1,675,45,3,9,49,"36 spots left"],[1,690,45,8,19,31,"24 spots left"],[1,720,45,6,16,40,"32 spots left"],[1,720,45,1,20,54,"18 spots left"],[1,735,45,9,3,64,"38 spots left"],[1,735,45,2,20,37,"18 spots left"],[1,735,45,3,9,49,"36 spots left"],[1,750,45,8,20,31,"24 spots left"],[1,795,45,9,3,64,"38 spots left"],[1,795,45,2,20,37,"18 spots left"],[1,810,45,8,20,31,"24 spots left"],[1,945,45,2,20,15,"18 spots left"],[1,960,45,9,13,73,"38 spots left"],[1,960,45,6,26,36,"32 spots left"],[1,960,40,8,20,27,"24 spots left"],[1,975,45,3,8,42,"36 spots left"],[1,990,45,1,20,38,"18 spots left"],[1,1005,45,8,20,27,"24 spots left"],[1,1005,45,2,20,15,"18 spots left"],[1,1020,45,9,13,73,"38 spots left"],[1,1020,45,6,28,36,"32 spots left"],[1,1035,45,7,1,57,"34 spots left"],[1,1035,55,3,22,42,"36 spots left"],[1,1050,45,5,0,30,"35 spots left"],[1,1050,45,1,20,38,"18 spots left"],[1,1065,45,8,18,27,"24 spots left"],[1,1065,45,2,20,15,"18 spots left"],[1,1080,45,9,6,72,"38 spots left"],[1,1080,45,6,11,6,"32 spots left"],[1,1095,45,7,1,57,"34 spots left"],[1,1095,55,3,30,29,"36 spots left"],[1,1110,45,5,0,30,"35 spots left"],[1,1110,45,1,20,38,"18 spots left"],[1,1115,45,2,20,15,"18 spots left"],[1,1125,40,8,18,27,"24 spots left"],[1,1140,60,9,7,45,"38 spots left"],[1,1140,45,6,26,6,"32 spots left"],[1,1155,55,3,33,29,"36 spots left"],[1,1170,45,1,20,38,"18 spots left"],[2,345,45,2,20,24,"18 spots left"],[2,360,45,6,28,40,"32 spots left"],[2,360,45,8,20,7,"24 spots left"],[2,375,45,7,1,57,"34 spots left"],[2,375,45,4,14,30,"35 spots left"],[2,375,45,3,15,50,"36 spots left"],[2,390,45,5,29,51,"30 spots left"],[2,390,55,9,22,41,"38 spots left"],[2,390,45,1,20,14,"18 spots left"],[2,405,40,2,20,24,"18 spots left"],[2,420,45,6,11,40,"32 spots left"],[2,420,45,8,20,7,"24 spots left"],[2,435,45,7,1,57,"34 spots left"],[2,435,45,4,14,30,"35 spots left"],[2,435,45,3,3,50,"36 spots left"],[2,450,45,5,29,51,"30 spots left"],[2,450,45,9,13,41,"38 spots left"],[2,450,45,1,20,14,"18 spots left"],[2,450,40,2,20,24,"18 spots left"],[2,480,45,6,28,40,"32 spots left"],[2,480,45,8,19,7,"24 spots left"],[2,495,45,4,14,30,"35 spots left"],[2,495,40,2,19,24,"18 spots left"],[2,510,55,9,22,41,"38 spots left"],[2,510,45,1,20,14,"18 spots left"],[2,540,45,8,19,7,"24 spots left"],[2,540,40,2,20,24,"18 spots left"],[2,585,40,2,21,25,"18 spots left"],[2,600,45,6,28,51,"32 spots left"],[2,630,45,2,20,25,"18 spots left"],[2,690,45,8,20,50,"24 spots left"],[2,690,40,2,20,25,"18 spots left"],[2,720,45,6,11,51,"32 spots left"],[2,735,45,9,13,18,"38 spots left"],[2,735,40,2,21,25,"18 spots left"],[2,750,45,5,0,44,"35 spots left"],[2,750,45,8,20,50,"24 spots left"],[2,780,45,2,20,25,"18 spots left"],[2,795,45,9,3,18,"38 spots left"],[2,810,45,8,21,50,"24 spots left"],[2,870,45,8,20,50,"24 spots left"],[2,945,45,2,20,10,"18 spots left"],[2,960,45,9,3,73,"38 spots left"],[2,960,45,6,16,32,"32 spots left"],[2,960,40,8,20,71,"24 spots left"],[2,975,45,4,14,34,"35 spots left"],[2,1005,45,8,20,71,"24 spots left"],[2,1005,45,2,19,10,"20 spots left"],[2,1020,45,9,13,73,"38 spots left"],[2,1020,45,6,26,32,"32 spots left"],[2,1035,45,7,25,13,"34 spots left"],[2,1035,45,4,14,34,"35 spots left"],[2,1035,45,3,13,14,"36 spots left"],[2,1050,45,5,12,26,"30 spots left"],[2,1065,45,8,20,27,"24 spots left"],[2,1065,45,2,18,10,"18 spots left"],[2,1080,45,6,16,32,"32 spots left"],[2,1095,45,7,25,13,"34 spots left"],[2,1095,45,4,14,34,"35 spots left"],[2,1095,45,3,13,14,"36 spots left"],[2,1110,45,5,12,26,"30 spots left"],[2,1115,45,2,18,10,"18 spots left"],[2,1125,45,8,20,27,"24 spots left"],[2,1140,45,6,26,32,"32 spots left"],[2,1155,45,7,1,65,"34 spots left"],[2,1155,45,3,4,46,"36 spots left"],[3,360,45,6,26,51,"32 spots left"],[3,375,45,4,14,34,"35 spots left"],[3,375,45,3,31,49,"36 spots left"],[3,390,45,5,0,44,"35 spots left"],[3,390,45,9,13,41,"38 spots left"],[3,390,45,1,17,66,"18 spots left"],[3,420,45,6,16,51,"32 spots left"],[3,420,45,8,20,73,"24 spots left"],[3,435,45,4,14,34,"35 spots left"],[3,435,45,3,32,49,"36 spots left"],[3,450,45,5,0,44,"35 spots left"],[3,450,55,9,22,41,"38 spots left"],[3,450,45,1,21,66,"18 spots left"],[3,480,45,6,26,51,"32 spots left"],[3,480,45,8,20,73,"24 spots left"],[3,495,45,4,14,34,"35 spots left"],[3,495,45,3,8,18,"36 spots left"],[3,510,45,1,20,66,"18 spots left"],[3,540,45,8,20,73,"24 spots left"],[3,555,45,3,15,18,"36 spots left"],[3,600,45,6,16,51,"32 spots left"],[3,600,45,8,21,73,"24 spots left"],[3,615,45,2,21,3,"20 spots left"],[3,615,45,3,8,8,"36 spots left"],[3,675,45,2,20,3,"20 spots left"],[3,675,55,3,9,8,"36 spots left"],[3,690,45,8,20,39,"24 spots left"],[3,720,45,6,26,51,"32 spots left"],[3,735,45,2,20,3,"20 spots left"],[3,735,45,3,8,50,"34 spots left"],[3,750,45,8,19,39,"24 spots left"],[3,795,45,2,21,3,"18 spots left"],[3,795,45,3,8,50,"34 spots left"],[3,810,45,8,20,39,"24 spots left"],[3,870,45,8,21,39,"24 spots left"],[3,945,45,2,20,3,"18 spots left"],[3,960,45,6,26,32,"32 spots left"],[3,960,40,8,20,1,"24 spots left"],[3,970,45,9,3,2,"38 spots left"],[3,975,45,3,3,15,"36 spots left"],[3,1005,45,8,20,1,"24 spots left"],[3,1005,45,2,21,3,"18 spots left"],[3,1020,45,9,2,2,"38 spots left"],[3,1020,45,6,11,20,"32 spots left"],[3,1035,45,7,1,32,"34 spots left"],[3,1035,45,3,3,15,"36 spots left"],[3,1050,45,5,0,23,"35 spots left"],[3,1065,45,8,20,1,"24 spots left"],[3,1065,45,2,20,3,"18 spots left"],[3,1080,45,9,5,59,"38 spots left"],[3,1080,45,6,28,20,"32 spots left"],[3,1095,45,7,1,32,"34 spots left"],[3,1095,45,3,8,15,"34 spots left"],[3,1110,45,5,0,23,"35 spots left"],[3,1115,40,2,20,61,"18 spots left"],[3,1125,45,8,17,1,"24 spots left"],[3,1140,45,6,16,20,"32 spots left"],[3,1155,45,3,8,15,"36 spots left"],[3,1160,40,2,20,61,"18 spots left"],[4,345,40,2,20,50,"20 spots left"],[4,360,45,6,11,53,"32 spots left"],[4,375,45,3,8,9,"36 spots left"],[4,390,55,5,27,26,"30 spots left"],[4,390,40,2,21,50,"20 spots left"],[4,420,45,6,28,53,"32 spots left"],[4,420,45,8,21,4,"24 spots left"],[4,435,45,7,1,69,"34 spots left"],[4,435,45,2,19,50,"20 spots left"],[4,435,45,3,13,9,"36 spots left"],[4,450,55,5,27,26,"30 spots left"],[4,450,45,9,3,5,"38 spots left"],[4,480,45,6,11,53,"32 spots left"],[4,480,45,8,20,4,"24 spots left"],[4,495,45,7,1,69,"34 spots left"],[4,495,45,2,20,50,"20 spots left"],[4,495,45,3,13,9,"36 spots left"],[4,510,45,9,2,5,"32 spots left"],[4,540,45,8,19,4,"24 spots left"],[4,555,45,2,20,50,"20 spots left"],[4,555,45,3,8,48,"36 spots left"],[4,600,45,6,26,53,"32 spots left"],[4,600,45,8,20,4,"24 spots left"],[4,615,45,3,13,48,"36 spots left"],[4,675,45,9,13,71,"38 spots left"],[4,675,45,3,9,49,"36 spots left"],[4,690,45,8,20,7,"24 spots left"],[4,720,45,6,28,51,"32 spots left"],[4,735,45,2,20,48,"20 spots left"],[4,735,55,3,30,49,"36 spots left"],[4,750,55,5,0,23,"35 spots left"],[4,750,45,8,19,7,"24 spots left"],[4,795,45,2,19,48,"20 spots left"],[4,795,45,3,31,49,"36 spots left"],[4,810,45,8,19,7,"24 spots left"],[4,855,45,2,20,48,"20 spots left"],[4,900,45,8,20,71,"24 spots left"],[4,945,45,2,20,10,"18 spots left"],[4,960,45,6,26,36,"32 spots left"],[4,960,45,8,19,71,"24 spots left"],[4,975,45,3,31,49,"36 spots left"],[4,1005,45,2,21,10,"20 spots left"],[4,1020,45,6,16,36,"32 spots left"],[4,1020,45,8,20,71,"24 spots left"],[4,1035,55,3,30,49,"36 spots left"],[4,1050,45,9,5,19,"38 spots left"],[4,1065,45,2,20,10,"20 spots left"],[4,1080,45,6,26,36,"32 spots left"],[4,1095,55,3,31,49,"36 spots left"],[4,1120,45,2,21,10,"20 spots left"],[4,1140,45,6,26,36,"32 spots left"],[5,420,45,6,26,53,"32 spots left"],[5,450,55,5,10,33,"35 spots left"],[5,450,45,8,20,55,"24 spots left"],[5,450,45,2,21,56,"20 spots left"],[5,480,45,9,13,60,"38 spots left"],[5,480,45,6,16,53,"32 spots left"],[5,480,45,0,0,28,"26 spots left"],[5,480,55,3,31,49,"36 spots left"],[5,495,45,7,24,22,"34 spots left"],[5,510,45,8,20,55,"24 spots left"],[5,510,45,2,20,56,"20 spots left"],[5,525,55,5,10,33,"35 spots left"],[5,540,45,9,13,60,"38 spots left"],[5,540,45,6,26,53,"32 spots left"],[5,555,45,7,1,16,"34 spots left"],[5,555,55,3,9,49,"36 spots left"],[5,570,45,8,19,55,"24 spots left"],[5,570,45,2,21,56,"20 spots left"],[5,600,45,5,0,33,"35 spots left"],[5,600,45,9,3,60,"38 spots left"],[5,615,45,6,16,51,"32 spots left"],[5,615,45,7,1,16,"34 spots left"],[5,630,45,8,20,55,"24 spots left"],[5,630,45,2,18,56,"20 spots left"],[5,675,45,6,26,51,"32 spots left"],[5,675,45,3,8,41,"36 spots left"],[5,690,45,2,20,56,"20 spots left"],[5,735,45,6,16,51,"32 spots left"],[5,735,45,3,9,41,"36 spots left"],[5,750,45,9,13,9,"38 spots left"],[5,750,45,2,20,56,"18 spots left"],[5,795,55,3,31,41,"36 spots left"],[5,810,45,9,13,9,"38 spots left"],[5,930,55,3,31,43,"36 spots left"],[5,990,55,3,34,43,"36 spots left"]]};
+
+    // Hydrate compact slots into full class objects
+    const DAYS = [
+      { idx: 0, short: 'Mon', full: 'Monday', date: '2027-01-11', dateLabel: '11 Jan', icsDay: 'MO' },
+      { idx: 1, short: 'Tue', full: 'Tuesday', date: '2027-01-12', dateLabel: '12 Jan', icsDay: 'TU' },
+      { idx: 2, short: 'Wed', full: 'Wednesday', date: '2027-01-13', dateLabel: '13 Jan', icsDay: 'WE' },
+      { idx: 3, short: 'Thu', full: 'Thursday', date: '2027-01-14', dateLabel: '14 Jan', icsDay: 'TH' },
+      { idx: 4, short: 'Fri', full: 'Friday', date: '2027-01-15', dateLabel: '15 Jan', icsDay: 'FR' },
+      { idx: 5, short: 'Sat', full: 'Saturday', date: '2027-01-16', dateLabel: '16 Jan', icsDay: 'SA' },
+      { idx: 6, short: 'Sun', full: 'Sunday', date: '2027-01-17', dateLabel: '17 Jan', icsDay: 'SU' }
+    ];
+
+    const TIME_BANDS = [
+      { id: 'early', label: 'Early Morning', rangeLabel: '5:30 – 8:30 AM', emoji: '🌅', min: 0, max: 510 },
+      { id: 'morning', label: 'Morning', rangeLabel: '8:30 AM – 12:00 PM', emoji: '☀️', min: 510, max: 720 },
+      { id: 'lunch', label: 'Lunch', rangeLabel: '12:00 – 2:30 PM', emoji: '🥪', min: 720, max: 870 },
+      { id: 'afternoon', label: 'Afternoon', rangeLabel: '2:30 – 5:00 PM', emoji: '🌤️', min: 870, max: 1020 },
+      { id: 'evening', label: 'Evening', rangeLabel: '5:00 – 9:00 PM', emoji: '🌆', min: 1020, max: 1440 }
+    ];
+
+    const CAT_MAP = Object.fromEntries(RAW_DATA.categories.map(c => [c.id, c]));
+
+    function fmt12(mins) {
+      const h24 = Math.floor(mins / 60);
+      const m = mins % 60;
+      const ap = h24 < 12 ? 'AM' : 'PM';
+      const h12 = h24 % 12 || 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${ap}`;
+    }
+
+    function fmtCompact(mins) {
+      const h24 = Math.floor(mins / 60);
+      const m = mins % 60;
+      const ap = h24 < 12 ? 'a' : 'p';
+      const h12 = h24 % 12 || 12;
+      return m === 0 ? `${h12}${ap}` : `${h12}:${String(m).padStart(2, '0')}${ap}`;
+    }
+
+    function fmt24(mins) {
+      return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+    }
+
+    const CLASSES = RAW_DATA.slots.map((s, idx) => {
+      const [dayIdx, startMin, dur, studioIdx, classIdx, instIdx, spots] = s;
+      const st = RAW_DATA.studios[studioIdx];
+      const name = RAW_DATA.classNames[classIdx];
+      const cm = RAW_DATA.classMeta[classIdx];
+      const cat = CAT_MAP[cm.cat];
+      const endMin = startMin + dur;
+      const day = DAYS[dayIdx];
+      return {
+        id: `c-${idx}-${day.short.toLowerCase()}-${startMin}-${studioIdx}-${classIdx}`,
+        dayIdx,
+        dayShort: day.short,
+        dayFull: day.full,
+        date: day.date,
+        dateLabel: day.dateLabel,
+        startMin,
+        endMin,
+        dur,
+        startLabel: fmt12(startMin),
+        endLabel: fmt12(endMin),
+        compactTime: fmtCompact(startMin),
+        location: st.location,
+        locCode: st.location === 'Surry Hills' ? 'SH' : 'HM',
+        studio: st.studio,
+        studioShort: st.short,
+        studioBadge: st.badge,
+        studioKey: `${st.location}|${st.studio}`,
+        address: st.address,
+        walkFromBunker: st.walkFromBunker,
+        name,
+        catId: cat.id,
+        catLabel: cat.label,
+        catFullLabel: cat.fullLabel,
+        emoji: cat.emoji,
+        color: cat.color,
+        trainingGroup: cat.trainingGroup,
+        series: cm.series,
+        desc: cm.desc,
+        instructor: RAW_DATA.instructors[instIdx],
+        spots
+      };
+    });
+
+    const CLASS_BY_ID = Object.fromEntries(CLASSES.map(c => [c.id, c]));
+
+    // State
+    const STORAGE_KEY = 'op_weekly_plan_v1';
+    let savedPlan = [];
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) savedPlan = parsed.filter(id => Boolean(CLASS_BY_ID[id]));
+      }
+    } catch (_) {}
+
+    const state = {
+      view: 'grid',            // 'grid' | 'timeline' | 'matrix'
+      timelineDay: 0,          // 0..6
+      locations: new Set(['Surry Hills', 'Haymarket']),
+      studio: 'all',
+      categories: new Set(),   // empty = all
+      timeBand: 'all',
+      search: '',
+      planOnly: false,
+      showSunday: false,
+      planIds: new Set(savedPlan)
+    };
+
+    function savePlan() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.planIds]));
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function getFilteredClasses() {
+      const q = state.search.trim().toLowerCase();
+      const band = TIME_BANDS.find(b => b.id === state.timeBand);
+      return CLASSES.filter(c => {
+        if (!state.locations.has(c.location)) return false;
+        if (state.studio !== 'all' && c.studioKey !== state.studio) return false;
+        if (state.categories.size > 0 && !state.categories.has(c.catId)) return false;
+        if (band && (c.startMin < band.min || c.startMin >= band.max)) return false;
+        if (state.planOnly && !state.planIds.has(c.id)) return false;
+        if (q) {
+          const hay = `${c.name} ${c.catLabel} ${c.catFullLabel} ${c.series} ${c.instructor} ${c.studio} ${c.location}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function togglePlan(classId) {
+      const cls = CLASS_BY_ID[classId];
+      if (!cls) return;
+      if (state.planIds.has(classId)) {
+        state.planIds.delete(classId);
+        showToast(`Removed ${cls.emoji} ${cls.name} (${cls.dayShort} ${cls.startLabel})`);
+      } else {
+        state.planIds.add(classId);
+        showToast(`Added ${cls.emoji} ${cls.name} (${cls.dayShort} ${cls.startLabel})`);
+      }
+      savePlan();
+      renderAll();
+    }
+
+    // Detect conflicts & tight venue transfers in My Plan
+    function analyzePlan(planClasses) {
+      const warnings = [];
+      const byDay = new Map();
+      planClasses.forEach(c => {
+        if (!byDay.has(c.dayIdx)) byDay.set(c.dayIdx, []);
+        byDay.get(c.dayIdx).push(c);
+      });
+      byDay.forEach((list, dayIdx) => {
+        list.sort((a, b) => a.startMin - b.startMin);
+        for (let i = 0; i < list.length - 1; i++) {
+          const a = list[i], b = list[i + 1];
+          if (b.startMin < a.endMin) {
+            warnings.push({
+              type: 'conflict',
+              day: DAYS[dayIdx].short,
+              text: `${DAYS[dayIdx].short}: ${a.emoji} ${a.name} (${a.startLabel}–${a.endLabel}) overlaps with ${b.emoji} ${b.name} (${b.startLabel})`
+            });
+          } else if (a.location !== b.location && (b.startMin - a.endMin) < 20) {
+            warnings.push({
+              type: 'travel',
+              day: DAYS[dayIdx].short,
+              text: `${DAYS[dayIdx].short}: Only ${b.startMin - a.endMin} mins between ${a.location} (${a.name}) and ${b.location} (${b.name})`
+            });
+          }
+        }
+      });
+      return warnings;
+    }
+
+    // Build Studio dropdown dynamically based on selected locations
+    function renderStudioSelect() {
+      const sel = document.getElementById('studioSelect');
+      const prev = state.studio;
+      const studios = RAW_DATA.studios.filter(s => state.locations.has(s.location));
+      let html = `<option value="all">All Studios (${studios.length})</option>`;
+      studios.forEach(s => {
+        const key = `${s.location}|${s.studio}`;
+        html += `<option value="${escapeHtml(key)}">${escapeHtml(s.badge)} — ${escapeHtml(s.short)}</option>`;
+      });
+      sel.innerHTML = html;
+      if ([...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        state.studio = 'all';
+        sel.value = 'all';
+      }
+    }
+
+    // Render Category chips with live counts matching other active filters
+    function renderCategoryChips() {
+      const q = state.search.trim().toLowerCase();
+      const band = TIME_BANDS.find(b => b.id === state.timeBand);
+      const baseClasses = CLASSES.filter(c => {
+        if (!state.locations.has(c.location)) return false;
+        if (state.studio !== 'all' && c.studioKey !== state.studio) return false;
+        if (band && (c.startMin < band.min || c.startMin >= band.max)) return false;
+        if (state.planOnly && !state.planIds.has(c.id)) return false;
+        if (q) {
+          const hay = `${c.name} ${c.catLabel} ${c.catFullLabel} ${c.series} ${c.instructor} ${c.studio} ${c.location}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const counts = {};
+      baseClasses.forEach(c => { counts[c.catId] = (counts[c.catId] || 0) + 1; });
+
+      const allBtn = document.getElementById('catAllBtn');
+      const allActive = state.categories.size === 0;
+      allBtn.className = `px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer ${
+        allActive
+          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85'
+      }`;
+
+      const wrap = document.getElementById('categoryChips');
+      wrap.innerHTML = RAW_DATA.categories.map(cat => {
+        const active = state.categories.has(cat.id);
+        const cnt = counts[cat.id] || 0;
+        const style = active
+          ? `background-color: ${cat.color}; color: #ffffff; border-color: ${cat.color};`
+          : `border-color: ${cat.color}66;`;
+        return `
+          <button
+            data-cat="${cat.id}"
+            type="button"
+            style="${style}"
+            class="cat-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer ${active ? '' : 'bg-[var(--content)] text-[var(--foreground)] hover:opacity-85'} ${cnt === 0 && !active ? 'opacity-45' : ''}"
+          >
+            <span>${cat.emoji}</span>
+            <span>${escapeHtml(cat.label)}</span>
+            <span class="opacity-80 tabular-nums">(${cnt})</span>
+          </button>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('.cat-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.cat;
+          if (state.categories.has(id)) state.categories.delete(id);
+          else state.categories.add(id);
+          renderAll();
+        });
+      });
+    }
+
+    function updateControlStates(filtered) {
+      // View tabs
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        const active = btn.dataset.view === state.view;
+        btn.className = `view-tab px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs'
+            : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+
+      // Location chips
+      document.querySelectorAll('.loc-chip').forEach(btn => {
+        const active = state.locations.has(btn.dataset.loc);
+        btn.className = `loc-chip px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+        }`;
+      });
+
+      // Time chips
+      document.querySelectorAll('.time-chip').forEach(btn => {
+        const active = state.timeBand === btn.dataset.time;
+        btn.className = `time-chip px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85'
+        }`;
+      });
+
+      // Plan Only toggle
+      const planBtn = document.getElementById('planOnlyBtn');
+      planBtn.className = `px-2.5 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap transition cursor-pointer ${
+        state.planOnly
+          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-90'
+      }`;
+
+      // Show Sunday toggle visibility (relevant to Grid view)
+      document.getElementById('showSundayWrap').style.display = state.view === 'grid' ? 'inline-flex' : 'none';
+
+      // Counts & Reset visibility
+      document.getElementById('planCountBadge').textContent = state.planIds.size;
+      document.getElementById('resultsCount').textContent = `Showing ${filtered.length} of ${CLASSES.length} classes`;
+
+      const activeFilters = [];
+      if (state.locations.size < 2) activeFilters.push([...state.locations].join(', ') || 'No location');
+      if (state.studio !== 'all') activeFilters.push(state.studio.split('|')[1]);
+      if (state.categories.size > 0) activeFilters.push([...state.categories].map(id => `${CAT_MAP[id].emoji} ${CAT_MAP[id].label}`).join(', '));
+      if (state.timeBand !== 'all') activeFilters.push(TIME_BANDS.find(b => b.id === state.timeBand)?.label || '');
+      if (state.search.trim()) activeFilters.push(`"${state.search.trim()}"`);
+      if (state.planOnly) activeFilters.push('My Plan Only');
+
+      document.getElementById('activeFilterSummary').textContent = activeFilters.length ? `· Active: ${activeFilters.join(' · ')}` : '';
+      document.getElementById('activeFilterCount').textContent = activeFilters.length ? `(${activeFilters.length})` : '';
+      document.getElementById('resetFiltersBtn').classList.toggle('hidden', activeFilters.length === 0);
+    }
+
+    function needsCategoryBadge(cls) {
+      // Always show explicit category badge if class name doesn't already clearly say its category
+      const lower = cls.name.toLowerCase();
+      if (cls.catId === 'reformer' && lower.includes('reformer')) return false;
+      if (cls.catId === 'yoga' && lower.includes('yoga')) return false;
+      if (cls.catId === 'mat_pilates' && lower.includes('pilates')) return false;
+      return true;
+    }
+
+    // VIEW 1: Weekly Grid
+    function renderWeeklyGrid(filtered) {
+      const visibleDays = state.showSunday ? DAYS : DAYS.slice(0, 6);
+      const byDay = new Map(visibleDays.map(d => [d.idx, []]));
+      filtered.forEach(c => {
+        if (byDay.has(c.dayIdx)) byDay.get(c.dayIdx).push(c);
+      });
+
+      const colsClass = state.showSunday
+        ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7'
+        : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6';
+
+      let html = `<div class="grid ${colsClass} gap-3">`;
+
+      visibleDays.forEach(day => {
+        const list = byDay.get(day.idx) || [];
+        html += `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col min-w-0 overflow-hidden">
+            <div class="px-3 py-2.5 border-b border-[var(--border)] bg-[var(--content)] flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold text-[var(--foreground)]">${day.full}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${day.dateLabel}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                ${list.length}
+              </span>
+            </div>
+            <div class="p-2.5 space-y-3 flex-1">
+        `;
+
+        if (list.length === 0) {
+          html += `
+            <div class="py-8 px-2 text-center text-xs text-[var(--muted-foreground)]">
+              ${day.idx === 6
+                ? 'No group classes scheduled on Sundays at Surry Hills or Haymarket.'
+                : 'No classes match your current filters.'}
+            </div>
+          `;
+        } else {
+          TIME_BANDS.forEach(band => {
+            const bandItems = list.filter(c => c.startMin >= band.min && c.startMin < band.max);
+            if (bandItems.length === 0) return;
+
+            html += `
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-semibold text-[var(--muted-foreground)] px-1 pt-0.5">
+                  <span>${band.emoji} ${band.label}</span>
+                  <span class="tabular-nums opacity-75">${bandItems.length}</span>
+                </div>
+                <div class="space-y-1.5">
+            `;
+
+            bandItems.forEach(c => {
+              const inPlan = state.planIds.has(c.id);
+              const showCatTag = needsCategoryBadge(c);
+              html += `
+                <div
+                  data-class-id="${c.id}"
+                  style="border-left-color: ${c.color};"
+                  class="class-card cat-bar rounded-lg border border-[var(--card-border)] bg-[var(--content)] p-2 hover:border-[var(--primary)] transition cursor-pointer ${inPlan ? 'plan-selected' : ''}"
+                >
+                  <div class="flex items-center justify-between gap-1.5">
+                    <span class="text-xs font-bold tabular-nums text-[var(--foreground)]">${c.startLabel} <span class="font-normal text-[var(--muted-foreground)]">· ${c.dur}m</span></span>
+                    <button
+                      type="button"
+                      data-plan-toggle="${c.id}"
+                      title="${inPlan ? 'Remove from My Weekly Plan' : 'Add to My Weekly Plan'}"
+                      class="plan-toggle-btn w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 transition cursor-pointer ${
+                        inPlan
+                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                          : 'bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]'
+                      }"
+                    >${inPlan ? '✓' : '+'}</button>
+                  </div>
+                  <div class="mt-1 flex items-start gap-1.5">
+                    <span class="text-sm leading-tight shrink-0" title="${escapeHtml(c.catFullLabel)}">${c.emoji}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-semibold text-[var(--foreground)] leading-snug break-words">${escapeHtml(c.name)}</div>
+                    </div>
+                  </div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                    ${showCatTag ? `<span style="color: ${c.color}; border-color: ${c.color}55;" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold border bg-[var(--card)]">${escapeHtml(c.catLabel)}</span>` : ''}
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">${escapeHtml(c.studioBadge)}</span>
+                  </div>
+                  <div class="mt-1 text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(c.instructor)}</div>
+                </div>
+              `;
+            });
+
+            html += `</div></div>`;
+          });
+        }
+
+        html += `</div></div>`;
+      });
+
+      html += `</div>`;
+
+      if (!state.showSunday) {
+        html += `
+          <div class="mt-3 px-3.5 py-2.5 rounded-xl border border-dashed border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2">
+            <span>📅 <strong>Sunday (17 Jan):</strong> 0 group classes scheduled at Surry Hills &amp; Haymarket (verified across 4 Sundays). Open gym access remains available 24/7 at One Playground and 6 AM–10 PM at The Bunker.</span>
+          </div>
+        `;
+      }
+
+      return html;
+    }
+
+    // VIEW 2: Day Timeline (Proportional Studio Swimlanes)
+    function renderDayTimeline(filtered) {
+      const dayCounts = DAYS.map(d => filtered.filter(c => c.dayIdx === d.idx).length);
+      const dayClasses = filtered.filter(c => c.dayIdx === state.timelineDay);
+
+      const minStart = 330; // 5:30 AM
+      const maxEnd = 1260;  // 9:00 PM
+      const totalMins = maxEnd - minStart; // 930 mins
+      const hours = [];
+      for (let h = 6; h <= 21; h++) hours.push(h);
+
+      let html = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <!-- Day selector strip -->
+          <div class="p-3 border-b border-[var(--border)] bg-[var(--content)] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            ${DAYS.map(d => {
+              const active = d.idx === state.timelineDay;
+              return `
+                <button
+                  type="button"
+                  data-timeline-day="${d.idx}"
+                  class="timeline-day-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
+                    active
+                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                      : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85'
+                  }"
+                >
+                  ${d.short} ${d.dateLabel} <span class="opacity-75 tabular-nums">(${dayCounts[d.idx]})</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+      `;
+
+      if (state.timelineDay === 6) {
+        html += `
+          <div class="p-10 text-center space-y-2">
+            <div class="text-base font-bold text-[var(--foreground)]">Sunday, 17 Jan — No Group Classes Scheduled</div>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">
+              Verified across Dec 27, Jan 10, Jan 17, and Jan 24: One Playground Surry Hills, Haymarket, and The Bunker currently have 0 scheduled group classes on Sundays.
+            </p>
+          </div>
+        </div>`;
+        return html;
+      }
+
+      // Active studios to display as swimlanes
+      const lanes = RAW_DATA.studios.filter(s => {
+        if (!state.locations.has(s.location)) return false;
+        if (state.studio !== 'all' && `${s.location}|${s.studio}` !== state.studio) return false;
+        return true;
+      });
+
+      html += `
+        <div class="p-3 text-xs text-[var(--muted-foreground)] border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+          <span>Scroll horizontally to inspect exact overlaps and back-to-back class combinations across studios on <strong>${DAYS[state.timelineDay].full}</strong>.</span>
+          <span class="tabular-nums font-medium text-[var(--foreground)]">${dayClasses.length} matching classes</span>
+        </div>
+        <div class="overflow-x-auto timeline-scroll">
+          <div class="min-w-[1180px]">
+            <!-- Time Header -->
+            <div class="flex border-b border-[var(--border)] bg-[var(--content)]">
+              <div class="w-52 shrink-0 px-3 py-2 text-xs font-bold text-[var(--muted-foreground)] border-r border-[var(--border)]">
+                Location · Studio
+              </div>
+              <div class="flex-1 relative h-8">
+                ${hours.map(h => {
+                  const leftPct = ((h * 60 - minStart) / totalMins) * 100;
+                  const lbl = h === 12 ? '12 PM' : (h < 12 ? `${h} AM` : `${h - 12} PM`);
+                  return `<div style="left: ${leftPct}%" class="absolute top-0 bottom-0 border-l border-[var(--border)] pl-1 flex items-center text-xs font-medium text-[var(--muted-foreground)] tabular-nums">${lbl}</div>`;
+                }).join('')}
+              </div>
+            </div>
+      `;
+
+      let lastLoc = null;
+      lanes.forEach(st => {
+        const laneKey = `${st.location}|${st.studio}`;
+        const items = dayClasses.filter(c => c.studioKey === laneKey);
+
+        if (st.location !== lastLoc) {
+          lastLoc = st.location;
+          html += `
+            <div class="px-3 py-1.5 bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold border-b border-[var(--border)]">
+              📍 ${escapeHtml(st.location)}
+            </div>
+          `;
+        }
+
+        // Compute vertical track stacking in case two classes in the same studio ever overlap
+        const tracks = [];
+        items.forEach(c => {
+          let placed = false;
+          for (let t = 0; t < tracks.length; t++) {
+            const last = tracks[t][tracks[t].length - 1];
+            if (c.startMin >= last.endMin) {
+              tracks[t].push(c);
+              c._track = t;
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            c._track = tracks.length;
+            tracks.push([c]);
+          }
+        });
+        const laneHeight = Math.max(1, tracks.length) * 58 + 12;
+
+        html += `
+          <div class="flex border-b border-[var(--card-border)] hover:bg-[var(--content)]/40 transition">
+            <div class="w-52 shrink-0 px-3 py-2.5 border-r border-[var(--border)] flex flex-col justify-center">
+              <div class="text-xs font-semibold text-[var(--foreground)]">${escapeHtml(st.short)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${items.length} class${items.length === 1 ? '' : 'es'}</div>
+            </div>
+            <div class="flex-1 relative" style="height: ${laneHeight}px;">
+              ${hours.map(h => {
+                const leftPct = ((h * 60 - minStart) / totalMins) * 100;
+                return `<div style="left: ${leftPct}%" class="absolute top-0 bottom-0 border-l border-[var(--card-border)] pointer-events-none"></div>`;
+              }).join('')}
+              ${items.map(c => {
+                const leftPct = ((c.startMin - minStart) / totalMins) * 100;
+                const widthPct = Math.max(((c.dur) / totalMins) * 100, 3.8);
+                const topPx = 6 + (c._track || 0) * 58;
+                const inPlan = state.planIds.has(c.id);
+                return `
+                  <button
+                    type="button"
+                    data-class-id="${c.id}"
+                    style="left: ${leftPct}%; width: ${widthPct}%; top: ${topPx}px; height: 52px; border-left-color: ${c.color}; background-color: ${c.color}22;"
+                    title="${escapeHtml(`${c.emoji} ${c.name} (${c.catLabel}) · ${c.startLabel}–${c.endLabel} · ${c.instructor}`)}"
+                    class="class-card cat-bar absolute rounded-md border border-[var(--border)] px-1.5 py-1 text-left overflow-hidden hover:z-20 hover:shadow-md transition cursor-pointer ${inPlan ? 'plan-selected z-10' : ''}"
+                  >
+                    <div class="text-xs font-bold text-[var(--foreground)] truncate leading-tight">
+                      ${inPlan ? '★ ' : ''}${c.emoji} ${escapeHtml(c.name)}
+                    </div>
+                    <div class="text-xs text-[var(--muted-foreground)] truncate tabular-nums leading-tight mt-0.5">
+                      ${c.compactTime} · ${c.dur}m
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      // Informational Bunker lane
+      html += `
+        <div class="flex bg-[var(--content)]/60 border-b border-[var(--card-border)]">
+          <div class="w-52 shrink-0 px-3 py-2.5 border-r border-[var(--border)]">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">🏛️ The Bunker (Foveaux St)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">0 group classes</div>
+          </div>
+          <div class="flex-1 flex items-center px-4 text-xs text-[var(--muted-foreground)]">
+            Open performance gym floor &amp; sauna (6:00 AM – 10:00 PM) · Nearby Surry Hills studios are 3–4 min walk away.
+          </div>
+        </div>
+      `;
+
+      html += `</div></div></div>`;
+      return html;
+    }
+
+    // VIEW 3: Class Matrix + Hourly Heatmap
+    function renderMatrixView(filtered) {
+      // Group by category -> class name
+      const byCat = new Map();
+      RAW_DATA.categories.forEach(cat => byCat.set(cat.id, new Map()));
+
+      filtered.forEach(c => {
+        const catMap = byCat.get(c.catId);
+        if (!catMap.has(c.name)) {
+          catMap.set(c.name, { name: c.name, cat: CAT_MAP[c.catId], desc: c.desc, series: c.series, days: [[], [], [], [], [], []] });
+        }
+        if (c.dayIdx < 6) catMap.get(c.name).days[c.dayIdx].push(c);
+      });
+
+      let html = `<div class="space-y-4">`;
+
+      // Part A: Class-by-Day Finder Table
+      html += `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="p-3.5 border-b border-[var(--border)] bg-[var(--content)] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-[var(--foreground)]">Class-by-Day Lookup Matrix</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Every class grouped by emoji category — click any time pill to view details or add to your plan (<strong>SH</strong> = Surry Hills, <strong>HM</strong> = Haymarket).</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr class="border-b border-[var(--border)] bg-[var(--content)] text-xs text-[var(--muted-foreground)]">
+                  <th class="py-2.5 px-3 font-semibold w-64">Class &amp; Category</th>
+                  ${DAYS.slice(0, 6).map(d => `<th class="py-2.5 px-2 font-semibold">${d.short} ${d.dateLabel}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--card-border)]">
+      `;
+
+      let renderedRows = 0;
+      RAW_DATA.categories.forEach(cat => {
+        const classMap = byCat.get(cat.id);
+        if (!classMap || classMap.size === 0) return;
+
+        html += `
+          <tr class="bg-[var(--secondary)]/60">
+            <td colspan="7" class="py-2 px-3 text-xs font-bold text-[var(--foreground)]">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color: ${cat.color};"></span>
+                <span>${cat.emoji} ${escapeHtml(cat.fullLabel)}</span>
+                <span class="font-normal text-[var(--muted-foreground)]">(${classMap.size} class type${classMap.size === 1 ? '' : 's'})</span>
+              </span>
+            </td>
+          </tr>
+        `;
+
+        [...classMap.values()].sort((a, b) => a.name.localeCompare(b.name)).forEach(row => {
+          renderedRows++;
+          const shortDesc = row.desc.length > 92 ? row.desc.slice(0, 90).trim() + '…' : row.desc;
+          html += `
+            <tr class="align-top hover:bg-[var(--content)]/40 transition">
+              <td class="py-2.5 px-3">
+                <div class="text-xs font-bold text-[var(--foreground)]">${row.cat.emoji} ${escapeHtml(row.name)}</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug">${escapeHtml(shortDesc)}</div>
+              </td>
+              ${row.days.map(slotList => {
+                if (slotList.length === 0) {
+                  return `<td class="py-2.5 px-2 text-xs text-[var(--muted-foreground)] opacity-40">—</td>`;
+                }
+                return `
+                  <td class="py-2 px-2">
+                    <div class="flex flex-wrap gap-1">
+                      ${slotList.map(c => {
+                        const inPlan = state.planIds.has(c.id);
+                        return `
+                          <button
+                            type="button"
+                            data-class-id="${c.id}"
+                            title="${escapeHtml(`${c.name} · ${c.startLabel} (${c.dur}m) · ${c.studioBadge} · ${c.instructor}`)}"
+                            style="${inPlan ? '' : `border-color: ${c.color}66;`}"
+                            class="class-card inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium tabular-nums border transition cursor-pointer ${
+                              inPlan
+                                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-bold'
+                                : 'bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)]'
+                            }"
+                          >
+                            <span>${c.compactTime}</span>
+                            <span class="opacity-70">${c.locCode}</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </td>
+                `;
+              }).join('')}
+            </tr>
+          `;
+        });
+      });
+
+      if (renderedRows === 0) {
+        html += `<tr><td colspan="7" class="py-8 text-center text-xs text-[var(--muted-foreground)]">No classes match your current filters.</td></tr>`;
+      }
+
+      html += `</tbody></table></div></div>`;
+
+      // Part B: Hourly Density Heatmap (Mon-Sat x 5 AM - 8 PM)
+      const heatHours = [];
+      for (let h = 5; h <= 20; h++) heatHours.push(h);
+      const matrix = Array.from({ length: 6 }, () => Object.fromEntries(heatHours.map(h => [h, 0])));
+      let maxCell = 1;
+      filtered.forEach(c => {
+        const h = Math.floor(c.startMin / 60);
+        if (c.dayIdx < 6 && matrix[c.dayIdx][h] !== undefined) {
+          matrix[c.dayIdx][h]++;
+          if (matrix[c.dayIdx][h] > maxCell) maxCell = matrix[c.dayIdx][h];
+        }
+      });
+
+      html += `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="p-3.5 border-b border-[var(--border)] bg-[var(--content)]">
+            <h2 class="text-sm font-bold text-[var(--foreground)]">Weekly Class Density Heatmap (Classes Starting Per Hour)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Spot peak class availability windows across your filtered locations and categories.</p>
+          </div>
+          <div class="p-3.5 overflow-x-auto">
+            <table class="w-full text-center border-collapse min-w-[680px]">
+              <thead>
+                <tr class="text-xs text-[var(--muted-foreground)]">
+                  <th class="py-1.5 px-2 text-left font-semibold">Day</th>
+                  ${heatHours.map(h => {
+                    const lbl = h === 12 ? '12p' : (h < 12 ? `${h}a` : `${h - 12}p`);
+                    return `<th class="py-1.5 px-1 font-medium tabular-nums">${lbl}</th>`;
+                  }).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${DAYS.slice(0, 6).map(d => `
+                  <tr>
+                    <td class="py-1.5 px-2 text-left text-xs font-semibold text-[var(--foreground)] whitespace-nowrap">${d.short}</td>
+                    ${heatHours.map(h => {
+                      const val = matrix[d.idx][h];
+                      const alpha = val === 0 ? 0 : (0.18 + 0.72 * (val / maxCell));
+                      return `
+                        <td class="p-1">
+                          <div
+                            title="${d.full} ${h}:00 – ${val} matching classes"
+                            style="${val > 0 ? `background-color: color-mix(in srgb, var(--primary) ${Math.round(alpha * 100)}%, transparent);` : ''}"
+                            class="h-8 rounded-md flex items-center justify-center text-xs font-semibold tabular-nums border border-[var(--card-border)] ${val === 0 ? 'text-[var(--muted-foreground)] opacity-35' : 'text-[var(--foreground)]'}"
+                          >
+                            ${val || '·'}
+                          </div>
+                        </td>
+                      `;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      html += `</div>`;
+      return html;
+    }
+
+    // Class Detail Modal
+    function openDetailModal(classId) {
+      const c = CLASS_BY_ID[classId];
+      if (!c) return;
+      const inPlan = state.planIds.has(c.id);
+      const others = CLASSES.filter(o => o.name === c.name && o.id !== c.id);
+
+      const modal = document.getElementById('detailModal');
+      const body = document.getElementById('detailModalContent');
+
+      body.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span style="background-color: ${c.color}; color: #ffffff;" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                ${c.emoji} ${escapeHtml(c.catFullLabel)}
+              </span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                ${escapeHtml(c.series)}
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-[var(--foreground)]">${escapeHtml(c.name)}</h3>
+          </div>
+          <button id="closeDetailBtn" type="button" class="px-2 py-1 rounded-lg text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">✕</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--card-border)] space-y-1">
+            <div class="text-[var(--muted-foreground)] font-semibold">When</div>
+            <div class="font-bold text-[var(--foreground)]">${c.dayFull}, ${c.dateLabel} 2027</div>
+            <div class="tabular-nums text-[var(--foreground)]">${c.startLabel} – ${c.endLabel} (${c.dur} mins)</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--card-border)] space-y-1">
+            <div class="text-[var(--muted-foreground)] font-semibold">Where</div>
+            <div class="font-bold text-[var(--foreground)]">${escapeHtml(c.location)} · ${escapeHtml(c.studioShort)}</div>
+            <div class="text-[var(--muted-foreground)]">${escapeHtml(c.address)}</div>
+            <div class="text-[var(--muted-foreground)]">${escapeHtml(c.walkFromBunker)}</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs px-3 py-2.5 rounded-xl bg-[var(--content)] border border-[var(--card-border)]">
+          <span><strong class="text-[var(--muted-foreground)]">Instructor:</strong> <span class="font-semibold text-[var(--foreground)]">${escapeHtml(c.instructor)}</span></span>
+          <span class="text-[var(--muted-foreground)]">Snapshot availability: <strong class="text-[var(--foreground)]">${escapeHtml(c.spots)}</strong></span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">About this class</div>
+          <p class="text-xs leading-relaxed text-[var(--foreground)]">${escapeHtml(c.desc)}</p>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button id="modalPlanToggleBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            inPlan
+              ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]'
+              : 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+          }">
+            ${inPlan ? '✓ In My Weekly Plan (Click to Remove)' : '+ Add to My Weekly Plan'}
+          </button>
+        </div>
+
+        ${others.length > 0 ? `
+          <div class="pt-3 border-t border-[var(--card-border)] space-y-2">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">
+              Other times for ${escapeHtml(c.name)} this week (${others.length}):
+            </div>
+            <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+              ${others.map(o => {
+                const oIn = state.planIds.has(o.id);
+                return `
+                  <button
+                    type="button"
+                    data-jump-id="${o.id}"
+                    class="jump-class-btn px-2 py-1 rounded-lg text-xs border transition cursor-pointer ${
+                      oIn
+                        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+                        : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'
+                    }"
+                  >
+                    ${o.dayShort} ${o.compactTime} · ${o.locCode}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      modal.classList.remove('hidden');
+
+      document.getElementById('closeDetailBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('modalPlanToggleBtn').addEventListener('click', () => {
+        togglePlan(c.id);
+        openDetailModal(c.id);
+      });
+      body.querySelectorAll('.jump-class-btn').forEach(btn => {
+        btn.addEventListener('click', () => openDetailModal(btn.dataset.jumpId));
+      });
+    }
+
+    // My Weekly Plan Drawer
+    function renderPlanDrawer() {
+      const body = document.getElementById('planDrawerBody');
+      const list = [...state.planIds]
+        .map(id => CLASS_BY_ID[id])
+        .filter(Boolean)
+        .sort((a, b) => a.dayIdx - b.dayIdx || a.startMin - b.startMin);
+
+      if (list.length === 0) {
+        body.innerHTML = `
+          <div class="py-12 text-center space-y-2 text-xs text-[var(--muted-foreground)]">
+            <div class="text-2xl">📅</div>
+            <div class="font-semibold text-[var(--foreground)]">Your weekly plan is empty</div>
+            <p class="max-w-xs mx-auto">Click the <strong>+</strong> button on any class card across the Weekly Grid, Day Timeline, or Class Matrix to assemble your weekly routine.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const totalMins = list.reduce((s, c) => s + c.dur, 0);
+      const hrs = Math.floor(totalMins / 60);
+      const remMins = totalMins % 60;
+      const shCount = list.filter(c => c.location === 'Surry Hills').length;
+      const hmCount = list.filter(c => c.location === 'Haymarket').length;
+
+      const catBreakdown = {};
+      list.forEach(c => { catBreakdown[c.catId] = (catBreakdown[c.catId] || 0) + 1; });
+
+      const warnings = analyzePlan(list);
+
+      let html = `
+        <!-- Summary Metrics -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="text-base font-bold tabular-nums text-[var(--foreground)]">${list.length}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Classes</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="text-base font-bold tabular-nums text-[var(--foreground)]">${hrs > 0 ? `${hrs}h ${remMins}m` : `${remMins}m`}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Total / wk</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="text-base font-bold tabular-nums text-[var(--foreground)]">${shCount} / ${hmCount}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">SH / HM</div>
+          </div>
+        </div>
+
+        <!-- Category Mix -->
+        <div class="flex flex-wrap gap-1.5">
+          ${Object.entries(catBreakdown).map(([catId, cnt]) => {
+            const cat = CAT_MAP[catId];
+            return `<span style="border-color: ${cat.color}66;" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-[var(--content)]">${cat.emoji} ${escapeHtml(cat.label)} × ${cnt}</span>`;
+          }).join('')}
+        </div>
+      `;
+
+      // Warnings
+      if (warnings.length > 0) {
+        html += `<div class="space-y-1.5">`;
+        warnings.forEach(w => {
+          const borderCol = w.type === 'conflict' ? 'border-[var(--error)] text-[var(--error)]' : 'border-[var(--warning)] text-[var(--warning)]';
+          html += `
+            <div class="p-2.5 rounded-xl border ${borderCol} bg-[var(--content)] text-xs font-medium">
+              ${w.type === 'conflict' ? '⚠️ Time overlap:' : '🚶 Tight transfer:'} ${escapeHtml(w.text)}
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      // Grouped by day
+      DAYS.forEach(day => {
+        const items = list.filter(c => c.dayIdx === day.idx);
+        if (items.length === 0) return;
+        html += `
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wider">${day.full}</div>
+            ${items.map(c => `
+              <div style="border-left-color: ${c.color};" class="cat-bar p-2.5 rounded-xl border border-[var(--card-border)] bg-[var(--content)] flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold tabular-nums text-[var(--foreground)]">${c.startLabel} – ${c.endLabel} (${c.dur}m)</div>
+                  <div class="text-xs font-semibold text-[var(--foreground)] mt-0.5">${c.emoji} ${escapeHtml(c.name)} <span class="font-normal text-[var(--muted-foreground)]">(${escapeHtml(c.catLabel)})</span></div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(c.studioBadge)} · ${escapeHtml(c.instructor)}</div>
+                </div>
+                <button type="button" data-remove-plan="${c.id}" class="remove-plan-btn px-2 py-1 rounded text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer" title="Remove">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      });
+
+      body.innerHTML = html;
+      body.querySelectorAll('.remove-plan-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          togglePlan(btn.dataset.removePlan);
+          renderPlanDrawer();
+        });
+      });
+    }
+
+    // Export recurring weekly .ics calendar
+    function exportPlanICS() {
+      const list = [...state.planIds].map(id => CLASS_BY_ID[id]).filter(Boolean);
+      if (list.length === 0) {
+        showToast('Add at least one class to your plan first');
+        return;
+      }
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//One Playground Weekly Planner//EN',
+        'CALSCALE:GREGORIAN'
+      ];
+      list.forEach(c => {
+        const ymd = c.date.replace(/-/g, '');
+        const dtStart = `${ymd}T${fmt24(c.startMin).replace(':', '')}00`;
+        const dtEnd = `${ymd}T${fmt24(c.endMin).replace(':', '')}00`;
+        const icsDay = DAYS[c.dayIdx].icsDay;
+        const cleanDesc = c.desc.replace(/\r?\n/g, ' ').replace(/,/g, '\\,').replace(/;/g, '\\;');
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:${c.id}@oneplayground-planner`,
+          `DTSTART;TZID=Australia/Sydney:${dtStart}`,
+          `DTEND;TZID=Australia/Sydney:${dtEnd}`,
+          `RRULE:FREQ=WEEKLY;BYDAY=${icsDay}`,
+          `SUMMARY:${c.emoji} ${c.name} (${c.catLabel})`,
+          `LOCATION:${c.location} - ${c.studioShort}\\, ${c.address}`,
+          `DESCRIPTION:Instructor: ${c.instructor} | ${c.series} | ${cleanDesc}`,
+          'END:VEVENT'
+        );
+      });
+      lines.push('END:VCALENDAR');
+
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'one-playground-weekly-plan.ics';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded .ics with ${list.length} recurring weekly class${list.length === 1 ? '' : 'es'}`);
+    }
+
+    function copyPlanSummary() {
+      const list = [...state.planIds]
+        .map(id => CLASS_BY_ID[id])
+        .filter(Boolean)
+        .sort((a, b) => a.dayIdx - b.dayIdx || a.startMin - b.startMin);
+      if (list.length === 0) {
+        showToast('Add at least one class to your plan first');
+        return;
+      }
+      const lines = ['My One Playground Weekly Plan:'];
+      DAYS.forEach(day => {
+        const items = list.filter(c => c.dayIdx === day.idx);
+        if (items.length === 0) return;
+        lines.push(`\n${day.full}:`);
+        items.forEach(c => {
+          lines.push(`- ${c.startLabel}–${c.endLabel} | ${c.emoji} ${c.name} (${c.catLabel}) @ ${c.studioBadge} (${c.instructor})`);
+        });
+      });
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied weekly plan to clipboard'));
+      } else {
+        showToast('Clipboard unavailable — use Export .ics instead');
+      }
+    }
+
+    function renderAll() {
+      renderStudioSelect();
+      renderCategoryChips();
+      const filtered = getFilteredClasses();
+      updateControlStates(filtered);
+
+      const main = document.getElementById('mainView');
+      if (state.view === 'grid') main.innerHTML = renderWeeklyGrid(filtered);
+      else if (state.view === 'timeline') main.innerHTML = renderDayTimeline(filtered);
+      else main.innerHTML = renderMatrixView(filtered);
+
+      // Attach listeners inside main view
+      main.querySelectorAll('.plan-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          togglePlan(btn.dataset.planToggle);
+        });
+      });
+      main.querySelectorAll('.class-card').forEach(el => {
+        el.addEventListener('click', () => openDetailModal(el.dataset.classId));
+      });
+      main.querySelectorAll('.timeline-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.timelineDay = Number(btn.dataset.timelineDay);
+          renderAll();
+        });
+      });
+
+      if (!document.getElementById('planDrawer').classList.contains('hidden')) {
+        renderPlanDrawer();
+      }
+    }
+
+    // Wire static controls
+    document.querySelectorAll('.view-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.view = btn.dataset.view;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.loc-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const loc = btn.dataset.loc;
+        if (state.locations.has(loc)) state.locations.delete(loc);
+        else state.locations.add(loc);
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.time-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.timeBand = btn.dataset.time;
+        renderAll();
+      });
+    });
+
+    document.getElementById('catAllBtn').addEventListener('click', () => {
+      state.categories.clear();
+      renderAll();
+    });
+
+    document.getElementById('studioSelect').addEventListener('change', e => {
+      state.studio = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('planOnlyBtn').addEventListener('click', () => {
+      state.planOnly = !state.planOnly;
+      renderAll();
+    });
+
+    document.getElementById('showSundayChk').addEventListener('change', e => {
+      state.showSunday = e.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      state.locations = new Set(['Surry Hills', 'Haymarket']);
+      state.studio = 'all';
+      state.categories.clear();
+      state.timeBand = 'all';
+      state.search = '';
+      state.planOnly = false;
+      document.getElementById('searchInput').value = '';
+      renderAll();
+    });
+
+    document.getElementById('mobileFiltersToggle').addEventListener('click', () => {
+      document.getElementById('filterBody').classList.toggle('hidden');
+    });
+
+    const notesPanel = document.getElementById('notesPanel');
+    document.getElementById('toggleNotesBtn').addEventListener('click', () => notesPanel.classList.toggle('hidden'));
+    document.getElementById('bunkerInfoChip').addEventListener('click', () => notesPanel.classList.remove('hidden'));
+    document.getElementById('closeNotesBtn').addEventListener('click', () => notesPanel.classList.add('hidden'));
+
+    // Detail Modal backdrop & ESC close
+    const detailModal = document.getElementById('detailModal');
+    detailModal.addEventListener('click', e => {
+      if (e.target === detailModal) detailModal.classList.add('hidden');
+    });
+
+    // Plan Drawer open/close
+    const planDrawer = document.getElementById('planDrawer');
+    document.getElementById('openPlanBtn').addEventListener('click', () => {
+      renderPlanDrawer();
+      planDrawer.classList.remove('hidden');
+    });
+    document.getElementById('closePlanBtn').addEventListener('click', () => planDrawer.classList.add('hidden'));
+    planDrawer.addEventListener('click', e => {
+      if (e.target === planDrawer) planDrawer.classList.add('hidden');
+    });
+    document.getElementById('exportIcsBtn').addEventListener('click', exportPlanICS);
+    document.getElementById('copyPlanBtn').addEventListener('click', copyPlanSummary);
+    document.getElementById('clearPlanBtn').addEventListener('click', () => {
+      state.planIds.clear();
+      savePlan();
+      renderAll();
+      renderPlanDrawer();
+      showToast('Cleared weekly plan');
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        detailModal.classList.add('hidden');
+        planDrawer.classList.add('hidden');
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
