@@ -65,21 +65,21 @@
     <!-- Controls & Filter Bar -->
     <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
       <!-- Row 1: View Switcher + Search + Mobile Filter Toggle -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5 overflow-x-auto no-scrollbar max-w-full" role="tablist">
-          <button data-view="grid" type="button" class="view-tab px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div class="flex w-full lg:w-auto rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5 overflow-x-auto no-scrollbar" role="tablist">
+          <button data-view="grid" type="button" class="view-tab flex-1 lg:flex-initial px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-center transition cursor-pointer">
             📅 Weekly Grid
           </button>
-          <button data-view="timeline" type="button" class="view-tab px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer">
+          <button data-view="timeline" type="button" class="view-tab flex-1 lg:flex-initial px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-center transition cursor-pointer">
             ⏱️ Day Timeline
           </button>
-          <button data-view="matrix" type="button" class="view-tab px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer">
+          <button data-view="matrix" type="button" class="view-tab flex-1 lg:flex-initial px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-center transition cursor-pointer">
             📊 Class Matrix
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end min-w-0">
-          <div class="relative flex-1 sm:w-64 min-w-[160px]">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+          <div class="relative w-full sm:w-64">
             <input
               id="searchInput"
               type="text"
@@ -87,12 +87,14 @@
               class="w-full px-3 py-1.5 rounded-lg text-xs bg-[var(--content)] text-[var(--foreground)] placeholder-[var(--placeholder)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
             />
           </div>
-          <button id="planOnlyBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-90 whitespace-nowrap cursor-pointer">
-            ★ My Plan Only
-          </button>
-          <button id="mobileFiltersToggle" type="button" class="sm:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap cursor-pointer">
-            Filters <span id="activeFilterCount"></span>
-          </button>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button id="planOnlyBtn" type="button" class="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-90 whitespace-nowrap cursor-pointer">
+              ★ My Plan Only
+            </button>
+            <button id="mobileFiltersToggle" type="button" class="flex-1 sm:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap cursor-pointer">
+              Filters <span id="activeFilterCount"></span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -543,7 +545,7 @@
       // View tabs
       document.querySelectorAll('.view-tab').forEach(btn => {
         const active = btn.dataset.view === state.view;
-        btn.className = `view-tab px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+        btn.className = `view-tab flex-1 lg:flex-initial px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-center transition cursor-pointer ${
           active
             ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs'
             : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
@@ -572,7 +574,7 @@
 
       // Plan Only toggle
       const planBtn = document.getElementById('planOnlyBtn');
-      planBtn.className = `px-2.5 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap transition cursor-pointer ${
+      planBtn.className = `flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap transition cursor-pointer ${
         state.planOnly
           ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
           : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-90'
